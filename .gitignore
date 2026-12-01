@@ -1,0 +1,8 @@
+outputs/*
+!outputs/.gitkeep
+__pycache__/
+*.pyc
+.DS_Store
+my_digits/*
+!my_digits/.gitkeep
+.env

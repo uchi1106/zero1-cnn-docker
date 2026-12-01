@@ -1,0 +1,24 @@
+services:
+  cnn:
+    build: .
+    image: zero1-cnn
+    # 手元のこのフォルダ（.）を、コンテナの /work として使う。
+    # どちら側で編集・保存しても、もう片方に反映される
+    volumes:
+      - .:/work
+    # コンテナが作ったファイルの持ち主を自分にする（Linux / WSL 向け）
+    user: "${UID:-1000}:${GID:-1000}"
+    # 使えるメモリの上限（サーバーを複数人で使うときの保険）
+    mem_limit: 2g
+    environment:
+      # 行列計算を1スレッドにする。既定だと全コアを使うが、
+      # この大きさの計算では速くならず、同時に使う人がいると大幅に遅くなる
+      OPENBLAS_NUM_THREADS: "1"
+      # plt.show() を「画面に表示」から「outputs/ に PNG 保存」に変える
+      MPLBACKEND: module://png_backend
+      PYTHONPATH: /work/docker
+      # 一時ファイルの置き場所など
+      MPLCONFIGDIR: /tmp/matplotlib
+      HOME: /tmp
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
