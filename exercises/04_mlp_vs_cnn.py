@@ -69,7 +69,8 @@ for name, (network, prepare) in networks.items():
     results[name] = acc
     print(f"{name}: パラメータ {count_params(network):,}  学習 {seconds:.1f}秒")
 
-print("\nテスト精度（2000枚。ずらした場合は上下左右4方向の平均）")
+print("\nMLP = 全結合ネット（4・5章で学んだ、Affine 層を重ねたもの）")
+print("テスト精度（2000枚。ずらした場合は上下左右4方向の平均）")
 print("ずらした量  " + "".join(f"{s}px".rjust(8) for s in SHIFTS))
 for name, acc in results.items():
     print(f"{name:<11} " + "".join(f"{a:8.3f}" for a in acc))

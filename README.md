@@ -1,12 +1,14 @@
 # Docker で動かす CNN 実験
 
-Docker の中で『ゼロから作る Deep Learning』の CNN を動かし、条件を変えて結果を説明するための教材です。コードを書く必要はありません。
+Docker の中で『ゼロから作る Deep Learning』7章の CNN を学習させ、結果を自分の言葉で説明するための教材です。コードを書く必要はありません。
 
 ```mermaid
 flowchart LR
   A["手元のフォルダ<br>VS Code で開く"] <-->|"同じファイルが見える"| B["コンテナ<br>Python + NumPy"]
   B -->|"図・学習結果を保存"| C["outputs/<br>VS Code で画像を開く"]
 ```
+
+**やること**：準備（1章）→ 仕組みを見る（2章）→ 学習を1回流す（3章）→ 課題をまとめる（4章）。5章は余裕のある人向けです。
 
 ## 1. 準備
 
@@ -30,10 +32,10 @@ docker compose build            # イメージを作る（最初の1回）
 docker compose run --rm cnn bash   # コンテナに入る
 ```
 
-行の先頭が `/work$` のような表示に変わればコンテナの中です。`exit` で出られます。**これ以降のコマンドは、すべてコンテナの中で実行します。**
+行の先頭が `/work$` のような表示に変わればコンテナの中です。`exit` で出られます。以降、行の右に「コンテナ内」「コンテナの外」と書いた方で実行してください。
 
 ```bash
-python exercises/00_check_env.py
+python exercises/00_check_env.py   # コンテナ内
 ```
 
 「環境は正常です。」と出て、`outputs/00_mnist.png` ができていれば準備完了です。
@@ -56,72 +58,75 @@ python exercises/00_check_env.py
    dockerd-rootless-setuptool.sh install
    systemctl --user enable --now docker
    docker context use rootless
+   loginctl enable-linger          # 接続を切っても Docker を止めない
    docker run --rm hello-world     # メッセージが出れば成功
    ```
 4. 上の手順と同じように `git clone` から進める。`code .` の代わりに、VS Code の「フォルダーを開く」で clone したフォルダを開く。
 
-## 2. CNN を動かす
-
-### 追加スクリプト
-
-| コマンド | 分かること | 目安時間 |
-|---|---|---|
-| `python exercises/01_conv_by_hand.py` | 畳み込み・プーリングの順伝播と逆伝播 | 1秒 |
-| `python exercises/02_forward_shapes.py` | 各層でデータの形がどう変わるか | 1秒 |
-| `python exercises/03_train.py` | CNN の学習 | 25秒 |
-| `python exercises/04_mlp_vs_cnn.py` | 全結合ネット（MLP）と CNN の違い | 1分10秒 |
-| `python exercises/05_my_digit.py my_digits/画像名` | 自分の手書き数字の予測（任意） | 1秒 |
-
-目安時間は Apple シリコンの Mac での実測です。PC によっては数倍かかります。研究室サーバーを6人で同時に使うと、`03` は約2分、`04` は約5分半でした。`03` は `--help` で変えられる条件を確認できます。
-
-`05` は先に `03` を実行し、数字を1つ大きく書いた PNG か JPEG を `my_digits/` に入れてください。
-
-### 公式コード
-
-公式コードは、その章のフォルダに移動して実行します。
+## 2. 仕組みを見る（コンテナ内）
 
 ```bash
+python exercises/01_conv_by_hand.py     # 畳み込み・プーリングの順伝播と逆伝播
+python exercises/02_forward_shapes.py   # 各層でデータの形がどう変わるか
+
 cd deep-learning-from-scratch/ch07
-python gradient_check.py     # 逆伝播が数値微分とほぼ一致するか
-python visualize_filter.py   # 学習前(_1)と学習後(_2)のフィルタ
-python apply_filter.py       # 画像にフィルタをかけた結果
+python gradient_check.py                # 逆伝播が数値微分とほぼ一致するか
 cd /work
 ```
 
-CNN 本体は `ch07/simple_convnet.py`、各層は `common/layers.py` にあります。
+どれも数秒で終わります。CNN 本体は `deep-learning-from-scratch/ch07/simple_convnet.py`、各層の中身は `deep-learning-from-scratch/common/layers.py` です。公式コードは、その章のフォルダに移動してから実行します。
 
-任意：`ch08/misclassified_mnist.py` で、深い CNN が間違えた画像を見られます（約30秒）。CNN の精度をもっと上げたい人は、データを半分使う `python exercises/03_train.py --train-size 30000` を試してください（約2分）。全データの `ch07/train_convnet.py` は推定20分前後かかるので、必須ではありません。
+## 3. 学習を1回流す（コンテナの外）
 
-## 3. 課題
+公式の `train_convnet.py` を、そのままの設定（訓練データ6万枚、20エポック）で1回流します。時間がかかるので、裏側で動かします。`exit` でコンテナから出て、実行してください。
 
-各問について「**予想 → 実行 → 結果 → なぜそうなったか**」を自分の言葉で説明してください。
+```bash
+docker compose run -d --name zero1-train cnn bash -c "cd deep-learning-from-scratch/ch07 && python train_convnet.py"
+```
 
-1. **順伝播・逆伝播**　`01` の出力と勾配を1か所ずつ、紙で計算して確かめる。
-2. **フィルタ**　枚数やサイズを変えると、精度と時間はどう変わるか。
-   ```bash
-   python exercises/03_train.py
-   python exercises/03_train.py --filters 5
-   python exercises/03_train.py --filter-size 7
-   ```
-3. **学習率**　大きすぎる・小さすぎると、損失はどう動くか。
-   ```bash
-   python exercises/03_train.py --lr 0.00001
-   python exercises/03_train.py --lr 0.01
-   python exercises/03_train.py --lr 0.1
-   ```
-4. **過学習**　更新回数（250回）は同じまま訓練データを減らすと、train と test の差はどうなるか。
-   ```bash
-   python exercises/03_train.py --train-size 500 --epochs 50
-   ```
-5. **MLP と CNN**　パラメータ数がほぼ同じとき、精度と学習時間はどう違うか。画像をずらすとどうなるか。学習が短いと結論は変わるか。
-   ```bash
-   python exercises/04_mlp_vs_cnn.py
-   python exercises/04_mlp_vs_cnn.py --epochs 5
-   ```
-   `04` の図は上書きされるので、数値を控えておいてください。
-6. **フィルタの可視化**　`visualize_filter.py` の2枚を比べ、学習でフィルタがどう変わったか説明する。
+| やりたいこと | コマンド（コンテナの外） |
+|---|---|
+| 進み具合を見る（`Ctrl+C` で表示だけ終わる） | `docker logs -f --tail 5 zero1-train` |
+| エポックごとの精度だけを見る | `docker logs zero1-train \| grep epoch` |
+| 途中でやめる | `docker stop zero1-train` |
+| 終わったあと・やり直す前の片付け | `docker rm zero1-train` |
 
-## 4. 困ったとき
+所要時間は、Apple シリコンの Mac で約17分でした。研究室サーバーは未計測で、1人で約30分、6人同時で約1時間20分の見込みです。PC によってはさらにかかります。重みは最後にまとめて保存されるので、途中で止めるとやり直しです。自分のパソコンでは、スリープさせないでください。
+
+`Final Test Accuracy` と「図を保存」が出たら完了です。グラフは `outputs/train_convnet_1.png` です。続けて、自分が学習したフィルタを見ます。
+
+```bash
+docker compose run --rm cnn bash        # コンテナの外 → コンテナに入る
+cd deep-learning-from-scratch/ch07      # ここからコンテナ内
+python visualize_filter.py              # 学習前(_1)と学習後(_2)のフィルタ
+python apply_filter.py                  # 画像にフィルタをかけた結果
+cd /work
+```
+
+## 4. 課題
+
+「**結果 → なぜそうなったか**」を自分の言葉で説明してください。
+
+1. **順伝播・逆伝播**　`01` の出力と勾配を1か所ずつ紙で計算し、どう求めたか説明する。
+2. **データの形**　`02` の各層で、形とパラメータ数がなぜそうなるか説明する。
+3. **学習**　`train_convnet_1.png` から、精度がどう変わったか、過学習しているかを説明する。
+4. **フィルタ**　学習前後のフィルタと、`apply_filter_2.png` を見て、畳み込み層が何をしているか説明する。
+
+## 5. 余裕のある人向け（コンテナ内）
+
+| コマンド | 試すこと |
+|---|---|
+| `python exercises/03_train.py` | 5,000枚×5エポックの短い学習。下の条件と比べる |
+| `python exercises/03_train.py --lr 0.1` | 学習率を変える（`0.01`、`0.00001` も） |
+| `python exercises/03_train.py --filters 5` | フィルタの枚数を変える（`--filter-size 7` も） |
+| `python exercises/03_train.py --train-size 500 --epochs 50` | 同じ更新回数でデータを減らす（過学習） |
+| `python exercises/04_mlp_vs_cnn.py` | 全結合ネット（MLP、4・5章で学んだもの）と CNN を比べる。`--epochs 5` でも試す |
+| `python exercises/05_my_digit.py my_digits/画像名` | 自分の手書き数字を予測する。先に `03` を実行し、PNG か JPEG を `my_digits/` に入れる |
+| `cd deep-learning-from-scratch/ch08 && python misclassified_mnist.py` | 深い CNN が間違えた画像を見る。終わったら `cd /work` |
+
+`03` は約25秒、`04` は約1分10秒です（Apple シリコンの Mac での実測）。PC によっては数倍かかります。
+
+## 6. 困ったとき
 
 | 症状 | 対処 |
 |---|---|
@@ -131,7 +136,8 @@ CNN 本体は `ch07/simple_convnet.py`、各層は `common/layers.py` にあり�
 | 図が表示されない | 画面には出ません。`outputs/` の PNG を VS Code で開く |
 | `No module named 'common'` など | 公式コードは、その章のフォルダに `cd` してから実行する |
 | `params.pkl` を配布時の状態に戻したい | コンテナの外で `git -C deep-learning-from-scratch checkout -- ch07/params.pkl` |
-| 学習がとても遅い | 他の重い処理を止める。`Ctrl+C` で中断し、`--train-size 1000` で試す |
+| `zero1-train` is already in use と出る | コンテナの外で `docker rm zero1-train`（実行中のものは消えません） |
+| 学習がとても遅い | 他の重い処理を止める。間に合わなければ、`python exercises/03_train.py --train-size 30000`（約2分）の結果で課題3を説明してもよい |
 
 解決しなければ、実行したコマンドとエラー全文を控えてゼミで相談してください。
 
