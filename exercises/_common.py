@@ -21,7 +21,3 @@ def save_figure(fig, name):
     path = OUTPUTS / name
     fig.savefig(path, dpi=150, bbox_inches="tight")
     print(f"図を保存: outputs/{name}")
-
-
-def count_params(network):
-    return sum(p.size for p in network.params.values())
