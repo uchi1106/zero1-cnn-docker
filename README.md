@@ -111,7 +111,7 @@ tmux -V                         # 「tmux 3.x」のように出れば使える�
 tmux new -s cnn                 # 「cnn」という名前のセッションを作って入る
 ```
 
-画面の下に緑の帯が出れば、tmux の中です。
+画面の下に緑の帯が出れば、tmux の中です。`tmux new` は、2-4 で `cd zero1-cnn-docker` したターミナル（または VS Code でこのフォルダを開いてから開いたターミナル）で実行してください。tmux の中は、作ったときのフォルダから始まるので、3章と4章のコマンドをそのまま実行できます。
 
 | やりたいこと | 操作 |
 |---|---|
@@ -130,7 +130,6 @@ tmux new -s cnn                 # 「cnn」という名前のセッションを�
 
 ```bash
 tmux attach -t cnn              # tmux の外にいるときだけ。中にいればそのまま次へ
-cd ~/zero1-cnn-docker
 docker compose run --rm cnn python exercises/01_train.py
 ```
 
@@ -153,7 +152,6 @@ docker compose run --rm cnn python exercises/01_train.py
 
 ```bash
 tmux attach -t cnn              # tmux の外にいるときだけ
-cd ~/zero1-cnn-docker
 docker compose run --rm cnn python exercises/02_show_results.py
 ```
 
@@ -176,6 +174,7 @@ docker compose run --rm cnn python exercises/02_show_results.py --seed 1
 | 症状 | 対処 |
 |---|---|
 | SSH でつながらない | `~/.ssh/config` の値と、公開鍵を登録してもらえたかを4年生に確認する |
+| `no configuration file provided: not found` | `zero1-cnn-docker` のフォルダの外で実行しています。`cd` でこのフォルダに移ってから、もう一度実行する |
 | `Cannot connect to the Docker daemon` | 2-3 のコマンドを、上から順にもう一度実行する |
 | 「公式コードが見つかりません」 | `git submodule update --init` |
 | `Permission denied` | `./setup.sh` を実行してから、もう一度実行する |

@@ -52,11 +52,11 @@
 - SSH をすべて切ったあとの継続（`enable-linger` の設定が必要になる見込み）
 - 他の人がサーバーを使っているときの時間（90分までの余裕は約19分）
 
-6人同時の模擬（clone したフォルダを `test-1`〜`test-6` に複製して実行）：
+6人同時の模擬（clone したフォルダを `test-1`〜`test-6` に複製し、それらが並んでいるフォルダで実行）：
 
 ```bash
 for i in 1 2 3 4 5 6; do
-  (cd ~/test-$i && docker compose run -d --name zero1-test-$i cnn \
+  (cd test-$i && docker compose run -d --name zero1-test-$i cnn \
     bash -c "cd deep-learning-from-scratch/ch07 && python train_convnet.py")
 done
 docker stats --no-stream                                  # 途中の CPU・メモリ
